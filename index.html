@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>ReVision — Web Demo</title>
+  <style>
+    :root {
+      --yellow: rgba(255, 255, 11, 0.85);
+      --card: #161616;
+      --line: rgba(255, 255, 255, 0.22);
+      --text-dim: rgba(255, 255, 255, 0.75);
+    }
+    html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: #000;
+      font-family: Inter, system-ui, -apple-system, sans-serif; }
+    #app { width: 100%; height: 100%; display: block; }
+
+    /* fade for room travel */
+    #fade { position: fixed; inset: 0; background: #000; opacity: 1; pointer-events: none;
+      transition: opacity .45s ease; z-index: 5; }
+
+    /* sidebar */
+    #menuBtn {
+      position: fixed; top: 16px; left: 16px; z-index: 20; width: 44px; height: 44px;
+      border-radius: 10px; border: 1px solid var(--line); background: rgba(0,0,0,.65);
+      color: #fff; font-size: 20px; cursor: pointer;
+    }
+    #menuBtn:hover { border-color: var(--yellow); }
+    #sidebar {
+      position: fixed; top: 0; left: 0; bottom: 0; width: 340px; z-index: 15;
+      background: rgba(8, 8, 8, 0.96); border-right: 1px solid var(--line);
+      transform: translateX(-100%); transition: transform .25s ease;
+      display: flex; flex-direction: column; color: #fff;
+    }
+    #sidebar.open { transform: translateX(0); }
+    #sidebar header {
+      padding: 0 20px 0 72px; min-height: 68px; box-sizing: border-box;
+      display: flex; align-items: center;
+      font-weight: 700; font-size: 20px; letter-spacing: .04em;
+    }
+    #tabs { display: flex; gap: 6px; padding: 0 14px 12px; border-bottom: 1px solid var(--line); }
+    #tabs button {
+      flex: 1; padding: 9px 0; border-radius: 999px; border: none; cursor: pointer;
+      background: var(--card); color: var(--text-dim); font-weight: 600; font-size: 13px;
+    }
+    #tabs button.active { background: var(--yellow); color: #000; }
+    .panel { display: none; overflow-y: auto; padding: 14px; gap: 12px; flex-direction: column; }
+    .panel.active { display: flex; }
+
+    /* world cards */
+    .card {
+      border: 2px solid var(--line); border-radius: 14px; background: var(--card);
+      overflow: hidden; cursor: pointer; text-align: left; padding: 0;
+    }
+    .card:hover { border-color: #fff; }
+    .card.selected { border-color: var(--yellow); border-width: 3px; }
+    .card img { width: 100%; height: 150px; object-fit: cover; display: block; }
+    .card .label { padding: 10px 12px; color: #fff; font-weight: 600; font-size: 14px; }
+
+    /* customization + settings rows */
+    .row-btn {
+      padding: 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--card);
+      color: #fff; font-weight: 600; font-size: 14px; cursor: pointer; text-align: left;
+    }
+    .row-btn:hover { border-color: #fff; }
+    .row-btn.selected { border-color: var(--yellow); color: var(--yellow); }
+    .hint { color: var(--text-dim); font-size: 12px; line-height: 1.5; }
+
+    #hud {
+      position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 4;
+      color: rgba(255,255,255,.85); font-size: 13px; font-weight: 500;
+      background: rgba(0,0,0,.55); padding: 8px 16px; border-radius: 10px;
+      border: 1px solid var(--line); pointer-events: none; white-space: nowrap;
+    }
+    #loading {
+      position: fixed; inset: 0; z-index: 10; display: none; flex-direction: column; gap: 14px;
+      align-items: center; justify-content: center; color: #fff; font-weight: 600; font-size: 17px;
+      background: rgba(0,0,0,.85);
+    }
+    #loading .bar { width: 280px; height: 8px; border-radius: 4px; background: #222; overflow: hidden; }
+    #loading .fill { height: 100%; width: 0%; background: var(--yellow); transition: width .15s; }
+
+    /* customization controls */
+    .seg { display: flex; gap: 6px; margin-top: 12px; }
+    .seg button { flex: 1; padding: 8px 0; border-radius: 999px; border: none; cursor: pointer;
+      background: var(--card); color: var(--text-dim); font-weight: 600; font-size: 12px; }
+    .seg button.active { background: var(--yellow); color: #000; }
+    .ctl-section { margin-top: 10px; }
+    .ctl-section h4 { margin: 6px 2px; font-size: 12px; letter-spacing: .08em;
+      text-transform: uppercase; color: var(--text-dim); }
+    .ctl-row { display: grid; grid-template-columns: 84px 1fr 44px; gap: 8px;
+      align-items: center; padding: 4px 2px; font-size: 12px; color: #fff; }
+    .ctl-row output { text-align: right; color: var(--text-dim); font-variant-numeric: tabular-nums; }
+    input[type=range] { -webkit-appearance: none; height: 4px; border-radius: 2px;
+      background: #333; outline: none; }
+    input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px;
+      border-radius: 50%; background: var(--yellow); cursor: pointer; }
+
+    /* debug stats */
+    #stats {
+      position: fixed; right: 14px; bottom: 14px; z-index: 8; display: none;
+      background: rgba(0,0,0,.7); border: 1px solid var(--line); border-radius: 10px;
+      padding: 10px 14px; color: #d8ffd8; font: 11px/1.7 ui-monospace, Consolas, monospace;
+      white-space: pre; pointer-events: none;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="app"></canvas>
+  <div id="fade"></div>
+
+  <button id="menuBtn" title="Menu (Esc)">☰</button>
+  <aside id="sidebar" class="open">
+    <header>ReVision</header>
+    <nav id="tabs">
+      <button data-tab="worlds" class="active">Worlds</button>
+      <button data-tab="customization">Customization</button>
+      <button data-tab="settings">Settings</button>
+    </nav>
+
+    <div class="panel active" data-panel="worlds" id="worldList"><!-- cards injected --></div>
+
+    <div class="panel" data-panel="customization">
+      <button class="row-btn" data-preset="off">Original&nbsp;&nbsp;<span style="opacity:.5">(style off)</span></button>
+      <button class="row-btn" data-preset="neon">NEON — pop-art comic</button>
+      <button class="row-btn" data-preset="noir">NOIR — B&amp;W detective</button>
+      <div id="customControls"><!-- grading / ghosting / halftone controls injected --></div>
+      <div class="hint">Same math as the VR stylizer's composite pass. Per-splat dots + color groups are the next phase.</div>
+    </div>
+
+    <div class="panel" data-panel="settings">
+      <button class="row-btn" id="btnRespawn">Respawn</button>
+      <button class="row-btn" id="btnHints">Hints: On</button>
+      <button class="row-btn" id="btnLock">Look: Drag (click for pointer lock)</button>
+      <button class="row-btn" id="btnMove">Free movement: On</button>
+      <button class="row-btn" id="btnStats">Debug stats: Off</button>
+      <div class="hint">Drag-look is friendlier in embeds; pointer lock feels like a native FPS. WASD to move, Shift to run, Space/C to fly.</div>
+    </div>
+  </aside>
+
+  <div id="hud">Drag to look · WASD move · Shift run · Esc menu</div>
+  <div id="stats"></div>
+  <div id="loading"><div id="loadLabel">Loading…</div><div class="bar"><div class="fill" id="fill"></div></div></div>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
